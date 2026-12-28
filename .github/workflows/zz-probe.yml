@@ -1,0 +1,30 @@
+name: zz-probe
+on:
+  push:
+    branches: [ci-probe]
+  workflow_dispatch:
+    inputs:
+      filter: {default: "stop::tests", required: false}
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        variant: [fix, main-code]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: {shared-key: "${{ matrix.os }}-probe"}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libcap-ng-dev
+      - if: matrix.variant == 'main-code'
+        shell: bash
+        run: |
+          sed -i '/let model = model.filter(|_| !(ephemeral \&\& run_id.is_some() \&\& latest.is_none()));/d' sdk/rust/lib/context/local/sandbox/stop.rs
+          git diff --stat
+      - shell: bash
+        run: set +e; cargo test -p microsandbox --lib --no-default-features --features local -- "${{ inputs.filter || 'stop::tests' }}" 2>&1 > log.txt 2>&1; c=$?; tail -80 log.txt; exit $c
