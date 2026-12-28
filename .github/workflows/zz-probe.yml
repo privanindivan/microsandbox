@@ -27,4 +27,4 @@ jobs:
           sed -i '/let model = model.filter(|_| !(ephemeral \&\& run_id.is_some() \&\& latest.is_none()));/d' sdk/rust/lib/context/local/sandbox/stop.rs
           git diff --stat
       - shell: bash
-        run: set +e; cargo test -p microsandbox --lib --no-default-features --features local -- "${{ inputs.filter || 'stop::tests' }}" 2>&1 > log.txt 2>&1; c=$?; tail -80 log.txt; exit $c
+        run: set +e; cargo test -p microsandbox --lib --no-default-features --features keyring,local,net,ssh -- "${{ inputs.filter || 'stop::tests' }}" 2>&1 > log.txt 2>&1; c=$?; tail -80 log.txt; exit $c
